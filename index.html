@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLAY</title>
+    <style>
+        :root {
+            --primary-color: #e50914;
+            --bg-color: #0f0f0f;
+            --text-color: #ffffff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            color: var(--text-color); overflow: hidden;
+        }
+
+        .player-container {
+            width: 95%;
+            max-width: 850px;
+            aspect-ratio: 16 / 9;
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            cursor: pointer;
+        }
+
+        /* Loading Layer */
+        #loadingLayer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            background: radial-gradient(circle, #222 0%, #000 100%);
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        .spinner {
+            width: 55px; height: 55px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Video Element */
+        #mainVideo {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10;
+            object-fit: contain;
+        }
+
+        /* Floating Unmute Button */
+        #unmuteHint {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 30px;
+            display: none; /* Muncul setelah loading */
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(255,255,255,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        /* Progress Bar for Loading */
+        .progress-container {
+            position: absolute;
+            bottom: 0; width: 100%; height: 5px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        #barFill { width: 0%; height: 100%; background: var(--primary-color); }
+
+        .status-info { margin-top: 20px; font-size: 14px; color: #888; }
+        #percentText { margin-top: 15px; font-size: 1.2rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="player-container" onclick="toggleMute()">
+    <div id="unmuteHint">
+        <span>🔇</span>
+        <span style="font-size: 12px; font-weight: bold;">TAP TO UNMUTE</span>
+    </div>
+
+    <div id="loadingLayer">
+        <div class="spinner"></div>
+        <div id="percentText">0%</div>
+        <div class="status-info" id="statusText">Initializing...</div>
+        <div class="progress-container">
+            <div id="barFill"></div>
+        </div>
+    </div>
+
+    <video id="mainVideo" playsinline muted loop>
+        <source src="https://cdn.videy.co/5fCm4eTI1.mp4" type="video/mp4">
+    </video>
+</div>
+
+<script>
+    const loadingLayer = document.getElementById('loadingLayer');
+    const mainVideo = document.getElementById('mainVideo');
+    const barFill = document.getElementById('barFill');
+    const percentText = document.getElementById('percentText');
+    const statusText = document.getElementById('statusText');
+    const unmuteHint = document.getElementById('unmuteHint');
+
+    const duration = 4000; 
+    let startTime = null;
+
+    function simulateLoading(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min((elapsed / duration) * 100, 100);
+
+        barFill.style.width = progress + '%';
+        percentText.innerText = Math.floor(progress) + '%';
+
+        if (progress < 50) statusText.innerText = "Loading video data...";
+        else statusText.innerText = "Finalizing playback...";
+
+        if (elapsed < duration) {
+            requestAnimationFrame(simulateLoading);
+        } else {
+            finishLoading();
+        }
+    }
+
+    function finishLoading() {
+        // Jalankan video (Muted)
+        mainVideo.play();
+        
+        // Hilangkan loading
+        loadingLayer.style.opacity = '0';
+        loadingLayer.style.visibility = 'hidden';
+
+        // Munculkan instruksi unmute
+        unmuteHint.style.display = 'flex';
+    }
+
+    function toggleMute() {
+        if (mainVideo.muted) {
+            mainVideo.muted = false;
+            unmuteHint.style.display = 'none'; // Sembunyikan instruksi jika sudah bersuara
+            mainVideo.controls = true; // Aktifkan kontrol standar setelah suara aktif
+        }
+    }
+
+    window.onload = () => {
+        requestAnimationFrame(simulateLoading);
+    };
+</script>
+
+</body>
+</html>
